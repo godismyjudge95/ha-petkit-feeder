@@ -123,9 +123,9 @@ export interface DayTotal {
   missed: number;
 }
 
-/** The fields of `petkit_feeder/save_meal`. */
+/** The fields of `petkit_feeder/save_meal`: `meal_id` changes that meal, without it adds one. */
 export interface MealDraft {
-  id?: string;
+  meal_id?: string;
   time: string;
   scoops: number;
   days: Weekday[];

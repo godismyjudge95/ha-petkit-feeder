@@ -85,7 +85,7 @@ export class MealForm extends LitElement {
       enabled: this._enabled,
       label: this._label.trim(),
     };
-    if (this.meal) draft.id = this.meal.id;
+    if (this.meal) draft.meal_id = this.meal.id;
     void this._run(() => this.save(draft));
   };
 

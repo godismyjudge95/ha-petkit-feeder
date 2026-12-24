@@ -66,7 +66,7 @@ describe("timeline", () => {
       feed("old", at(7) - 86400, { source: "schedule" }),
     ],
   });
-  const rows = timeline(s, fmt);
+  const rows = timeline(s, fmt, NOW);
 
   test("today's meals and extra feeds in time order; other days and other weekdays left out", () => {
     expect(rows.map((r) => r.key)).toEqual(["meal:breakfast", "feed:f3", "meal:dinner", "meal:late"]);
@@ -94,8 +94,16 @@ describe("timeline", () => {
     const running = timeline(
       snapshot({ feeding: { feed_id: "f9", scoops: 2, source: "card", meal_id: null, started_at: NOW, ends_at: NOW + 8 } }),
       fmt,
+      NOW,
     );
     expect(running.map((r) => [r.key, r.status.text, r.source])).toEqual([["feed:f9", "Feeding…", "card"]]);
+  });
+  test("a meal added after its time today starts on its next day, without Skip", () => {
+    const late = (nextAt: number) =>
+      timeline(snapshot({ meals: [meal("added", 9, { next_at: nextAt })] }), fmt, NOW)[0];
+    expect(late(at(9) + 86400)).toMatchObject({ status: { text: "Starts tomorrow", tone: "muted" }, skip: null });
+    expect(late(at(9) + 3 * 86400).status.text).toBe("Starts Sun");
+    expect(timeline(snapshot({ meals: [meal("later", 18)] }), fmt, NOW)[0].status.text).toBe("Upcoming");
   });
 });
 

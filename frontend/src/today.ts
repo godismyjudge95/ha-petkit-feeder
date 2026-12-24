@@ -40,10 +40,11 @@ function row(r: TimelineRow, p: TodayProps): TemplateResult {
       ${r.feed ? notes(r.feed) : nothing}
     </div>
     <span class="status tone-${r.status.tone}"><ha-icon icon=${r.status.icon}></ha-icon>${r.status.text}</span>
-    ${meal && r.skip
-      ? html`<button class="pill small skip" ?disabled=${p.busy(meal)} @click=${() => p.skip(meal, r.skip === "skip")}>
-          ${r.skip === "skip" ? "Skip" : "Unskip"}
-        </button>`
+    ${meal && r.skip === "skip"
+      ? html`<button class="pill small skip" ?disabled=${p.busy(meal)} @click=${() => p.skip(meal, true)}>Skip</button>`
+      : nothing}
+    ${meal && r.skip === "unskip"
+      ? html`<button class="pill small skip" ?disabled=${p.busy(meal)} @click=${() => p.skip(meal, false)}>Unskip</button>`
       : nothing}
   </li>`;
 }

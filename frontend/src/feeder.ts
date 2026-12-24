@@ -1,6 +1,6 @@
 // What the card shows of a snapshot: labels, the day's timeline and the
 // next meal. The integration decides every status; this only words them.
-import { type Format, duration, scoops } from "./format";
+import { type Format, addDays, duration, scoops } from "./format";
 import type { FeedView, MealStatus, MealView, Settings, Snapshot, Source, TodayView, Weekday } from "./types";
 
 export type Tone = "ok" | "warn" | "bad" | "info" | "muted" | "neutral";
@@ -100,7 +100,7 @@ export interface TimelineRow {
  * Today's meals and the feeds that are not a meal's, in time order. A meal's
  * own feed is in the meal's row. Meals that do not run today are left out.
  */
-export function timeline(s: Snapshot, fmt: Format): TimelineRow[] {
+export function timeline(s: Snapshot, fmt: Format, now: number): TimelineRow[] {
   const feedsToday = s.recent.filter((f) => fmt.dateKey(f.at) === s.today.date);
   const byId = new Map(feedsToday.map((f) => [f.id, f]));
   const rows: TimelineRow[] = [];
@@ -115,11 +115,12 @@ export function timeline(s: Snapshot, fmt: Format): TimelineRow[] {
       title: mealTitle(meal),
       scoops: feed?.scoops ?? meal.scoops,
       grams: feed?.grams ?? meal.scoops * s.settings.grams_per_scoop,
-      status: mealStatus(meal.status, feed, fmt),
+      ...(startsLater(meal, now)
+        ? { status: startsText(meal.next_at, fmt, now), skip: null }
+        : { status: mealStatus(meal.status, feed, fmt), skip: skipAction(meal.status) }),
       meal,
       feed: feed ?? null,
       source: null,
-      skip: skipAction(meal.status),
     });
   }
   for (const feed of feedsToday) {
@@ -153,6 +154,23 @@ export function timeline(s: Snapshot, fmt: Format): TimelineRow[] {
     });
   }
   return rows.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
+}
+
+/**
+ * A meal added, moved or switched on after its time today is upcoming, but
+ * runs first on its next day (docs/schedule.md).
+ */
+export function startsLater(meal: MealView, now: number): boolean {
+  return meal.status === "upcoming" && meal.due_at <= now;
+}
+
+/** "Starts tomorrow", "Starts Mon" */
+export function startsText(nextAt: number | null, fmt: Format, now: number): StatusLabel {
+  const icon = "mdi:calendar-clock";
+  if (nextAt === null) return { text: "Not today", tone: "muted", icon };
+  const date = fmt.dateKey(nextAt);
+  const tomorrow = addDays(fmt.dateKey(now), 1);
+  return { text: date === tomorrow ? "Starts tomorrow" : `Starts ${fmt.weekday(fmt.weekdayOf(date))}`, tone: "muted", icon };
 }
 
 /** "3 scoops · 1.5 oz of 3 planned" */

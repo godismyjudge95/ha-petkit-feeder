@@ -77,6 +77,8 @@ export class FakeFeeder {
   missedBefore = new Map<string, number>();
   feeding: FeedingView | null = null;
   alerts: AlertView[] = [];
+  /** Meals added, moved or switched on after their time today: they run first on their next day. */
+  startsLater = new Set<string>();
   /** Seconds a feed takes in the preview; the estimate of the firmware when null. */
   feedSeconds: number | null = null;
   private seq = 0;
@@ -140,8 +142,8 @@ export class FakeFeeder {
     if (!this.scheduleEnabled) return "paused";
     const due = at(today, meal.time);
     const now = nowS();
-    if (due <= now && !this.feeder.online && now - due < WAIT_S) return "waiting";
-    if (due > now) return "upcoming";
+    if (due > now || this.startsLater.has(meal.id)) return "upcoming";
+    if (!this.feeder.online && now - due < WAIT_S) return "waiting";
     return "missed";
   }
 
@@ -149,7 +151,7 @@ export class FakeFeeder {
   nextAt(meal: Meal, status: MealStatus): number | null {
     if (!meal.enabled || !this.scheduleEnabled) return null;
     const today = this.today();
-    if (status === "upcoming" || status === "waiting") return at(today, meal.time);
+    if ((status === "upcoming" && !this.startsLater.has(meal.id)) || status === "waiting") return at(today, meal.time);
     for (let i = 1; i <= 7; i++) {
       const date = addDays(today, i);
       if (meal.days.includes(weekdayOf(date))) return at(date, meal.time);
@@ -271,32 +273,37 @@ export class FakeFeeder {
         return { feed_id: this.startFeed(scoops, "card", null) };
       }
       case "petkit_feeder/save_meal": {
-        const m = message as unknown as Meal & { id?: string };
+        const m = message as unknown as Omit<Meal, "id"> & { meal_id?: string };
         if (!/^\d\d:\d\d$/.test(m.time) || !(m.scoops >= 1 && m.scoops <= this.settings.max_scoops) || !m.days?.length) {
           throw new WsError("invalid", "Bad meal.");
         }
-        const meal: Meal = { id: m.id ?? "", time: m.time, scoops: m.scoops, days: [...m.days], enabled: m.enabled, label: m.label ?? "" };
-        if (m.id) {
-          const i = this.meals.findIndex((x) => x.id === m.id);
+        const meal: Meal = { id: m.meal_id ?? "", time: m.time, scoops: m.scoops, days: [...m.days], enabled: m.enabled, label: m.label ?? "" };
+        const old = this.meals.find((x) => x.id === m.meal_id);
+        // Added, moved or switched on after its time today, with no outcome: not fed today.
+        const changed = !old || old.time !== meal.time || (!old.enabled && meal.enabled);
+        if (changed && meal.enabled && at(this.today(), meal.time) <= nowS() && !this.ledger.has(meal.id)) this.startsLater.add(meal.id);
+        if (m.meal_id) {
+          const i = this.meals.findIndex((x) => x.id === m.meal_id);
           if (i < 0) throw new WsError("not_found", "No such meal.");
           this.meals[i] = meal;
         } else {
           if (this.meals.length >= MAX_MEALS) throw new WsError("invalid", "At most 12 meals.");
           meal.id = this.id("m");
           this.meals.push(meal);
+          if (at(this.today(), meal.time) <= nowS()) this.startsLater.add(meal.id);
         }
         this.meals.sort((a, b) => a.time.localeCompare(b.time));
         return { id: meal.id };
       }
       case "petkit_feeder/delete_meal": {
-        const i = this.meals.findIndex((x) => x.id === message.id);
+        const i = this.meals.findIndex((x) => x.id === message.meal_id);
         if (i < 0) throw new WsError("not_found", "No such meal.");
         this.meals.splice(i, 1);
-        this.ledger.delete(String(message.id));
+        this.ledger.delete(String(message.meal_id));
         return {};
       }
       case "petkit_feeder/skip_meal": {
-        const meal = this.meals.find((x) => x.id === message.id);
+        const meal = this.meals.find((x) => x.id === message.meal_id);
         if (!meal) throw new WsError("not_found", "No such meal.");
         const status = this.status(meal);
         if (message.skip && (status === "upcoming" || status === "waiting")) this.ledger.set(meal.id, { outcome: "skipped", feed_id: null });
@@ -324,7 +331,8 @@ export class FakeFeeder {
         if (message.alert_id) {
           const a = this.alerts.find((x) => x.id === message.alert_id);
           if (!a) throw new WsError("not_found", "No such alert.");
-          if (a.dismissible) this.alerts = this.alerts.filter((x) => x !== a);
+          if (!a.dismissible) throw new WsError("invalid", "This alert clears by itself.");
+          this.alerts = this.alerts.filter((x) => x !== a);
         } else {
           this.alerts = this.alerts.filter((x) => !x.dismissible);
         }

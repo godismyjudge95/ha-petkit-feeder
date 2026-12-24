@@ -67,7 +67,7 @@ export class ScheduleSheet extends LitElement {
   private _toggle(m: MealView): void {
     void this._once(`meal:${m.id}`, {
       type: "petkit_feeder/save_meal",
-      id: m.id,
+      meal_id: m.id,
       time: m.time,
       scoops: m.scoops,
       days: m.days,
@@ -82,7 +82,7 @@ export class ScheduleSheet extends LitElement {
   };
 
   private _remove = async (id: string): Promise<void> => {
-    await this.run({ type: "petkit_feeder/delete_meal", id });
+    await this.run({ type: "petkit_feeder/delete_meal", meal_id: id });
     this._editing = null;
   };
 

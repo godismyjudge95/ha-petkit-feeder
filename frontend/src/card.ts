@@ -292,7 +292,7 @@ class PetkitFeederCard extends LitElement {
   };
 
   private _skip = (meal: MealView, skip: boolean): void => {
-    void this._once(`skip:${meal.id}`, () => this._call({ type: "petkit_feeder/skip_meal", id: meal.id, skip }));
+    void this._once(`skip:${meal.id}`, () => this._call({ type: "petkit_feeder/skip_meal", meal_id: meal.id, skip }));
   };
 
   // not_found: another screen dismissed it first.
@@ -378,7 +378,7 @@ class PetkitFeederCard extends LitElement {
           .resuming=${this._pending.has("resume")} .error=${this._feedError} @feed=${this._feed} @resume=${this._resume}
           @schedule=${() => this._openSheet({ kind: "schedule", adding: s.meals.length === 0 })}></petkit-feed-panel>
         ${todayList({
-          rows: timeline(s, this._fmt),
+          rows: timeline(s, this._fmt, this._now),
           total: todayTotal(s.today, s.settings, this._fmt),
           fmt: this._fmt,
           unit: s.settings.mass_unit,
