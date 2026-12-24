@@ -175,6 +175,15 @@ export const todayStyles = css`
       grid-column: 4;
       grid-row: 1;
     }
+    /* A note needs the width of the row: the status goes under it. */
+    .row:has(.flag) .what {
+      grid-column: 3 / -1;
+    }
+    .row:has(.flag) .status {
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: start;
+    }
     .skip {
       grid-column: 4;
       grid-row: 1 / 3;
