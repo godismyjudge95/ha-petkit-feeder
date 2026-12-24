@@ -10,13 +10,13 @@ entities, phone notifications, the log) and on the fake feeder (its /state):
 
  1. Add Petkit Feeder through its config flow; alerts go to a phone.
  2. Add a meal in the card's schedule sheet, at the next 5-minute mark that is at
-    least 100 s away (the card's time picker steps 5 minutes). Steps 3 to 7 run while
-    it waits; step 8 checks it.
+    least 100 s away (the card's time picker steps 5 minutes). Steps 3 to 9 run while
+    it waits, in the order that lets it come due between two of them.
  3. Feed now, 2 scoops, from the card.
  4. A double tap on Feed now sends one feed.
  5. The hopper runs empty. While the alert waits for its minute: skip and unskip
-    the meal; set the amount per scoop in settings; turn the feeder's button off,
-    press it (no feed), and turn it on again. Then the food-low alert shows on the
+    a later meal; set the amount per scoop in settings; turn the feeder's button
+    off, press it (no feed), and turn it on again. Then the food-low alert shows on the
     card and the phone, and a feed while the food is low is marked.
  6. Refill. While the alert waits for its minute, a press on the feeder's button
     feeds (source feeder_button, the new amount per scoop). Then the alert clears
