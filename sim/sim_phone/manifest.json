@@ -1,0 +1,10 @@
+{
+  "domain": "sim_phone",
+  "name": "Simulator phone",
+  "codeowners": [],
+  "dependencies": ["websocket_api"],
+  "documentation": "https://github.com/godismyjudge95/ha-petkit-feeder/tree/main/sim",
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "0.0.0"
+}

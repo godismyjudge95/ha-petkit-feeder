@@ -1,9 +1,13 @@
 """A real Home Assistant for the simulator, from this repository's `.venv`.
 
-`SimHomeAssistant` writes a small configuration to `sim/.ha/`, links the custom
-integrations into it, and runs `hass` as a child process on port 8136. It onboards
-the user `sim` and adds Home Assistant's own ESPHome integration for the fake feeder
-(`feeder.py`) through its config flow, as a user does.
+`SimHomeAssistant` writes a small configuration to `sim/.ha/`, links Petkit Feeder
+and the simulator phone into it, and runs `hass` as a child process on port 8136. It
+onboards the user `sim` and adds Home Assistant's own ESPHome integration for the
+fake feeder (`feeder.py`) through its config flow, as a user does. `setup` then adds
+Petkit Feeder through its config flow (it picks the ESPHome device), sets its options
+(alerts to the simulator phone, a persistent notification, reminder times), and makes
+the "Pet" dashboard at /mobile-home/pet with the card as a panel view, the path that
+the alerts open.
 
     .venv/bin/python sim/ha.py --check
 
@@ -47,7 +51,15 @@ RUN_HASS = (
 PORT = 8136
 USERNAME = "sim"
 PASSWORD = "sim-password"
-CUSTOM_COMPONENTS = {"petkit_feeder": ROOT / "custom_components" / "petkit_feeder"}
+CUSTOM_COMPONENTS = {
+    "petkit_feeder": ROOT / "custom_components" / "petkit_feeder",
+    "sim_phone": SIM / "sim_phone",
+}
+DASHBOARD = "mobile-home"
+VIEW = "pet"
+PHONE_SERVICE = "mobile_app_sim_phone"
+REMINDER_TIMES = ["08:30", "18:30"]
+STORE_KEY = "petkit_feeder.data"
 
 CONFIGURATION = """\
 homeassistant:
@@ -62,6 +74,7 @@ homeassistant:
   language: en
 frontend:
 config:
+sim_phone:
 logger:
   default: warning
   logs:
@@ -151,6 +164,24 @@ class SimHomeAssistant:
         path = self.config_dir / ".storage" / "http"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(store, indent=2))
+
+    @property
+    def store_path(self) -> Path:
+        return self.config_dir / ".storage" / STORE_KEY
+
+    def read_store(self) -> dict[str, Any] | None:
+        """Petkit Feeder's saved data, or None before the first save."""
+        if not self.store_path.exists():
+            return None
+        return json.loads(self.store_path.read_text())["data"]
+
+    def write_store(self, data: dict[str, Any]) -> None:
+        """Replace Petkit Feeder's saved data. Home Assistant must be stopped."""
+        if self.running:
+            raise RuntimeError("Stop Home Assistant before writing its storage")
+        self.store_path.parent.mkdir(parents=True, exist_ok=True)
+        store = {"version": 1, "minor_version": 1, "key": STORE_KEY, "data": data}
+        self.store_path.write_text(json.dumps(store, indent=2))
 
     @property
     def log_path(self) -> Path:
@@ -329,6 +360,10 @@ class SimHomeAssistant:
             result = await self._post(f"/api/config/config_entries/flow/{result['flow_id']}", data)
         return result
 
+    async def options_flow(self, entry_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        flow = await self._post("/api/config/config_entries/options/flow", {"handler": entry_id})
+        return await self._post(f"/api/config/config_entries/options/flow/{flow['flow_id']}", data)
+
     async def entries(self, domain: str) -> list[dict[str, Any]]:
         return await self._get(f"/api/config/config_entries/entry?domain={domain}")
 
@@ -377,6 +412,84 @@ class SimHomeAssistant:
         if result.get("type") != "create_entry":
             raise HomeAssistantError(f"The ESPHome config flow did not finish: {result}")
         return result["result"]["entry_id"]
+
+    async def esphome_device_id(self, esphome_entry_id: str) -> str:
+        """The device registry id of the ESPHome device of this config entry."""
+        async with self.websocket() as ws:
+            devices = await ws.call({"type": "config/device_registry/list"})
+        for device in devices:
+            if esphome_entry_id in device["config_entries"]:
+                return device["id"]
+        raise HomeAssistantError(f"No device for the ESPHome entry {esphome_entry_id}")
+
+    async def add_feeder(self, device_id: str) -> tuple[str, dict[str, Any]]:
+        """Add Petkit Feeder for the device, unless it exists. Returns the entry id and the
+        last step of the config flow (empty when the entry existed)."""
+        if entries := await self.entries("petkit_feeder"):
+            return entries[0]["entry_id"], {}
+        result = await self.config_flow("petkit_feeder", {"device_id": device_id})
+        if result.get("type") != "create_entry":
+            raise HomeAssistantError(f"The Petkit Feeder config flow did not finish: {result}")
+        entry_id = result["result"]["entry_id"]
+        options = await self.options_flow(
+            entry_id,
+            {
+                "notify_services": [PHONE_SERVICE],
+                "persistent_notification": True,
+                "reminder_times": REMINDER_TIMES,
+                "notify_every_feed": False,
+                "dashboard_path": f"/{DASHBOARD}/{VIEW}",
+            },
+        )
+        if options.get("type") != "create_entry":
+            raise HomeAssistantError(f"The Petkit Feeder options did not save: {options}")
+        return entry_id, result
+
+    async def add_dashboard(self) -> None:
+        """The "Pet" dashboard with the card as a panel view, unless it exists."""
+        async with self.websocket() as ws:
+            dashboards = await ws.call({"type": "lovelace/dashboards/list"})
+            if any(d["url_path"] == DASHBOARD for d in dashboards):
+                return
+            await ws.call(
+                {
+                    "type": "lovelace/dashboards/create",
+                    "url_path": DASHBOARD,
+                    "title": "Pet",
+                    "icon": "mdi:cat",
+                    "mode": "storage",
+                    "require_admin": False,
+                    "show_in_sidebar": True,
+                }
+            )
+            view = {
+                "title": "Pet",
+                "path": VIEW,
+                "type": "panel",
+                "cards": [{"type": "custom:petkit-feeder-card"}],
+            }
+            await ws.call(
+                {
+                    "type": "lovelace/config/save",
+                    "url_path": DASHBOARD,
+                    "config": {"title": "Pet", "views": [view]},
+                }
+            )
+
+    async def setup(self, feeder_port: int) -> dict[str, Any]:
+        """ESPHome, Petkit Feeder with its options, and the dashboard, unless they exist.
+
+        Returns the last step of Petkit Feeder's config flow (empty when it existed).
+        """
+        esphome = await self.add_esphome("127.0.0.1", feeder_port)
+        await self.wait_for(
+            lambda states: _live(states, "button.petkit_mini_feed_now"),
+            60,
+            "the feeder's ESPHome entities",
+        )
+        _, flow = await self.add_feeder(await self.esphome_device_id(esphome))
+        await self.add_dashboard()
+        return flow
 
 
 class WebSocketClient:
