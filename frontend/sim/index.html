@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Petkit Feeder preview</title>
+    <style>
+      /* Home Assistant's default themes: the variables the card reads. */
+      :root, body.light {
+        --primary-background-color: #fafafa; --card-background-color: #fff; --primary-text-color: #212121;
+        --secondary-text-color: #727272; --disabled-text-color: #bdbdbd; --divider-color: rgba(0, 0, 0, 0.12);
+        --primary-color: #03a9f4; --text-primary-color: #fff; --error-color: #db4437; --warning-color: #ffa600;
+        --success-color: #43a047; --app-header-background-color: #03a9f4; --app-header-text-color: #fff;
+      }
+      body.dark {
+        --primary-background-color: #111111; --card-background-color: #1c1c1c; --primary-text-color: #e1e1e1;
+        --secondary-text-color: #9b9b9b; --disabled-text-color: #6f6f6f; --divider-color: rgba(225, 225, 225, 0.12);
+        --app-header-background-color: #101e24; --app-header-text-color: #e1e1e1;
+      }
+      html, body { margin: 0; background: var(--primary-background-color); }
+      /* A stand-in for the Home Assistant frame: a 56 px top bar, an optional
+         256 px sidebar, and a view that holds the card. */
+      .topbar { position: sticky; top: 0; z-index: 4; height: 56px; display: flex; align-items: center; padding: 0 16px;
+        box-sizing: border-box; background: var(--app-header-background-color); color: var(--app-header-text-color);
+        font: 600 18px system-ui, sans-serif; }
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 256px; background: var(--card-background-color);
+        border-right: 1px solid var(--divider-color); color: var(--secondary-text-color); font: 500 15px system-ui, sans-serif;
+        padding: 72px 16px; box-sizing: border-box; }
+      body.with-sidebar { padding-left: 256px; }
+      #view { --header-height: 56px; }
+      body.boxed #view { padding: 8px; }
+      /* Framed: the view is a scroller of exactly w × h, as the card area of a given screen. */
+      body.framed { overflow: hidden; }
+      body.framed #view { overflow: auto; box-sizing: border-box; }
+    </style>
+  </head>
+  <body>
+    <nav class="sidebar" hidden>Sidebar</nav>
+    <div class="topbar">Home Assistant</div>
+    <div id="view"></div>
+    <script src="static/harness.js"></script>
+  </body>
+</html>

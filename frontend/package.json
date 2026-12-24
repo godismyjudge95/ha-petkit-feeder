@@ -1,0 +1,22 @@
+{
+  "name": "petkit-feeder-card",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "NODE_ENV=production bun build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "sim:build": "bun sim/build.ts",
+    "sim:buttons": "bun sim/build.ts && bun sim/buttons.ts",
+    "sim:perf": "bun sim/build.ts && bun sim/perf.ts",
+    "sim:shots": "bun sim/build.ts && bun sim/shots.ts"
+  },
+  "dependencies": {
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "typescript": "7.0.2"
+  }
+}
