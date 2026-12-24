@@ -9,7 +9,7 @@
 //   ?boxed=1 for the card in a normal view instead of a panel,
 //   ?latency=N for the round trip of each command in ms (80 by default),
 //   ?feedsec=N for how long a feed takes (the firmware's estimate by default),
-//   ?open=schedule|settings|add to open a sheet.
+//   ?open=schedule|settings|add to open a sheet, ?open=day:YYYY-MM-DD for a day of the history.
 //
 // For scripts (sim/buttons.ts), `window.sim` records every command the card
 // sends and lets a script change the feeder and push a snapshot.
@@ -168,6 +168,12 @@ async function openFromUrl(): Promise<void> {
   if (!target) return;
   for (let i = 0; i < 50; i++) {
     const root = card.shadowRoot;
+    if (target.startsWith("day:")) {
+      const day = root?.querySelector("petkit-history")?.shadowRoot?.querySelector<HTMLElement>(`.day[data-date="${target.slice(4)}"]`);
+      if (day) return day.click();
+      await new Promise((r) => setTimeout(r, 50));
+      continue;
+    }
     const button = root?.querySelector<HTMLElement>(target === "settings" ? 'header [aria-label="Settings"]' : 'header [aria-label="Schedule"]');
     if (button) {
       button.click();

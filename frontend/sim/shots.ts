@@ -18,6 +18,8 @@ const VIEWS: { name: string; query: string }[] = [
   { name: "paused", query: "scene=paused" },
   { name: "empty", query: "scene=empty" },
   { name: "grams-24h", query: "scene=normal&unit=g&tf=24" },
+  { name: "history-day", query: "scene=normal&open=day:2026-12-22" },
+  { name: "history-day-dark", query: "scene=failed&open=day:2026-12-24&theme=dark" },
   { name: "schedule", query: "scene=normal&open=schedule" },
   { name: "schedule-dark", query: "scene=normal&open=schedule&theme=dark" },
   { name: "meal-form", query: "scene=normal&open=add" },
@@ -39,7 +41,8 @@ try {
     for (const v of VIEWS) {
       if (filter && !v.name.includes(filter)) continue;
       await page.load(server.url, v.query);
-      if (v.query.includes("open=")) await page.until("t.all('petkit-schedule, petkit-settings').length > 0");
+      if (/open=(schedule|settings|add)/.test(v.query)) await page.until("t.all('petkit-schedule, petkit-settings').length > 0");
+      if (v.query.includes("open=day")) await page.until("t.has('.feeds') || t.has('.detail .empty')");
       await Bun.sleep(150);
       const path = `${OUT}/${v.name}-${size.name}.png`;
       await page.screenshot(path, size.name === "phone");

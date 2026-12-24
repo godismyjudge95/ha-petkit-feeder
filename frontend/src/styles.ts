@@ -140,7 +140,7 @@ export const shared = css`
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--pf-bg);
+    background: #fff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     transition: transform 0.15s;
   }

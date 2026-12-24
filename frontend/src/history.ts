@@ -92,7 +92,8 @@ export class HistoryView extends LitElement {
     const d = this.days?.find((x) => x.date === date);
     const parts: string[] = [];
     if (d) {
-      parts.push(`${d.scheduled_scoops} from meals`, `${d.extra_scoops} extra`);
+      if (d.scheduled_scoops) parts.push(`${d.scheduled_scoops} from meals`);
+      if (d.extra_scoops) parts.push(`${d.extra_scoops} extra`);
       if (d.failed) parts.push(`${d.failed} failed`);
       if (d.missed) parts.push(`${d.missed} missed`);
     }
@@ -100,7 +101,7 @@ export class HistoryView extends LitElement {
       <div class="detail-head">
         <div>
           <div class="detail-title">${this.fmt.longDay(date)}</div>
-          ${d ? html`<div class="detail-sub num">${scoops(d.scoops)} · ${this.fmt.weight(d.grams, this.unit)} · ${parts.join(" · ")}</div>` : nothing}
+          ${d ? html`<div class="detail-sub num">${[`${scoops(d.scoops)} · ${this.fmt.weight(d.grams, this.unit)}`, ...parts].join(" · ")}</div>` : nothing}
         </div>
         <button class="icon-btn close" aria-label="Close day" @click=${() => this._pick(date)}><ha-icon icon="mdi:close"></ha-icon></button>
       </div>

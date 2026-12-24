@@ -155,6 +155,8 @@ export class ScheduleSheet extends LitElement {
         display: flex;
         flex-direction: column;
         gap: 12px;
+        max-width: 960px;
+        margin: 0 auto;
         padding: 14px 16px 16px;
       }
       .top {
@@ -214,7 +216,7 @@ export class ScheduleSheet extends LitElement {
       }
       .time {
         flex: none;
-        min-width: 84px;
+        min-width: 108px;
         font-size: 20px;
         font-weight: 600;
       }
