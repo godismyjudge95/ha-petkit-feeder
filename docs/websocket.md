@@ -109,7 +109,9 @@ interface AlertView {
 
 ## Commands
 
-Each answers with a result. An error has one of these codes:
+Each answers with a result. A meal is named by `meal_id`, because Home Assistant uses
+the field `id` of every websocket message for the message number. An error has one of
+these codes:
 
 - `not_found`: no such meal or alert, or the integration is not set up.
 - `invalid`: bad values.
@@ -119,13 +121,13 @@ Each answers with a result. An error has one of these codes:
 | Command | Fields | Result |
 | --- | --- | --- |
 | `petkit_feeder/feed` | `scoops` | `{feed_id}` as soon as the feed starts. The snapshot shows `feeding`, then the feed in `recent`. |
-| `petkit_feeder/save_meal` | optional `id`, `time`, `scoops`, `days`, `enabled`, optional `label` | `{id}`. Without `id`, adds a meal. |
-| `petkit_feeder/delete_meal` | `id` | `{}` |
-| `petkit_feeder/skip_meal` | `id`, `skip` (bool) | `{}`. Skip or unskip today's meal. |
+| `petkit_feeder/save_meal` | optional `meal_id`, `time`, `scoops`, `days`, `enabled`, optional `label` | `{id}`. Without `meal_id`, adds a meal. |
+| `petkit_feeder/delete_meal` | `meal_id` | `{}` |
+| `petkit_feeder/skip_meal` | `meal_id`, `skip` (bool) | `{}`. Skip or unskip today's meal. |
 | `petkit_feeder/set_schedule_enabled` | `enabled` | `{}` |
 | `petkit_feeder/set_settings` | optional `pet_name`, optional `grams_per_scoop` (0.5–100) | `{}` |
 | `petkit_feeder/set_button_enabled` | `enabled` | `{}`. Turns the feeder's button on or off. `not_found` when the feeder has no such switch. |
-| `petkit_feeder/dismiss_alert` | optional `alert_id` | `{}`. Without `alert_id`, dismisses all dismissible alerts. |
+| `petkit_feeder/dismiss_alert` | optional `alert_id` | `{}`. Without `alert_id`, dismisses all dismissible alerts. `invalid` for an alert that is not dismissible. |
 | `petkit_feeder/history` | `days` (1–90) | `{days: DayTotal[]}`, oldest first, today last. |
 | `petkit_feeder/feeds` | `date` (`"YYYY-MM-DD"`) | `{feeds: FeedView[]}` of that day, oldest first. |
 

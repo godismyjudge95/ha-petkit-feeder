@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components import persistent_notification
+from homeassistant.components.switch import DATA_COMPONENT as SWITCH_COMPONENT
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import device_registry as dr
@@ -95,9 +96,15 @@ class Firmware:
         self.button_enabled = True
         hass.services.async_register("number", "set_value", self._set_value)
         hass.services.async_register("button", "press", self._press)
-        hass.services.async_register("switch", "turn_on", self._switch)
-        hass.services.async_register("switch", "turn_off", self._switch)
         self._publish_all()
+
+    def take_switch_services(self) -> None:
+        """Answer switch services for the feeder's switch, after Home Assistant's switch set up.
+
+        Other switches, such as the meal schedule, still go to their entities.
+        """
+        self.hass.services.async_register("switch", "turn_on", self._switch)
+        self.hass.services.async_register("switch", "turn_off", self._switch)
 
     def _set(self, role: Role, state: Any, **attributes: Any) -> None:
         if role in self.roles:
@@ -135,7 +142,13 @@ class Firmware:
         self._dispense(scoops, portion)
 
     async def _switch(self, call: ServiceCall) -> None:
-        assert call.data["entity_id"] == self.roles[Role.BUTTON_ENABLED]
+        entity_id = call.data["entity_id"]
+        if isinstance(entity_id, list):
+            [entity_id] = entity_id
+        if entity_id != self.roles.get(Role.BUTTON_ENABLED):
+            entity = self.hass.data[SWITCH_COMPONENT].get_entity(entity_id)
+            await (entity.async_turn_on() if call.service == "turn_on" else entity.async_turn_off())
+            return
         self.button_enabled = call.service == "turn_on"
         self._set(Role.BUTTON_ENABLED, STATE_ON if self.button_enabled else STATE_OFF)
 
@@ -259,6 +272,7 @@ class Rig:
         self.freezer = freezer
         self.storage = storage
         self.phone = async_mock_service(hass, "notify", "mobile_app_phone")
+        firmware.take_switch_services()
         self.snapshot: dict[str, Any] = {}
         self._client = client
 

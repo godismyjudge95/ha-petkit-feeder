@@ -712,7 +712,11 @@ class FeederHub:
         """Raise food_low after it is on for a minute; clear it after it is off for a minute."""
         low = self.feeder.food_low
         active = self._alert(AlertKind.FOOD_LOW) is not None
-        target = True if low is True and not active else False if low is False and active else None
+        target: bool | None = None
+        if low is True and not active:
+            target = True
+        elif low is False and active:
+            target = False
         if target == self._food_low_target:
             return
         if self._cancel_food_low is not None:
@@ -806,7 +810,7 @@ class FeederHub:
 
     @callback
     def _notify(self) -> None:
-        async_dispatcher_send(self.hass, SIGNAL_UPDATED)
+        async_dispatcher_send(self.hass, SIGNAL_UPDATED, self)
 
     @callback
     def _schedule_wake(self) -> None:

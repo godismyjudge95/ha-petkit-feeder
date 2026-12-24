@@ -33,7 +33,7 @@ today is derived from the meal, the ledger and the clock (pure function):
 | `not_today` | Today is not one of its weekdays. |
 | `off` | The meal is switched off. |
 | `paused` | The schedule is paused, and the meal has no outcome. |
-| `upcoming` | None of the above: its time today is still to come. |
+| `upcoming` | None of the above: its time today is still to come. A meal added, moved or switched on after its time today is also `upcoming`; it runs first on its next day (`next_at`). |
 
 ## When a meal is fed
 

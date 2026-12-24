@@ -71,6 +71,6 @@ When `total_today` goes up and the integration has no feed running, someone fed
 from the button on the feeder or from the ESPHome device page. The integration
 saves that feed. The source is `feeder_button` if `feeder_button` was on in the
 last 20 seconds, else `other`. The scoops come from the increase, with the table
-above (the nearest value; an increase it cannot match is 1 scoop per 10).
+above (the nearest value within 2; an increase it cannot match is 1 scoop per 10, at least 1).
 
 A drop of `total_today` (midnight, or a feeder restart) is not a feed.

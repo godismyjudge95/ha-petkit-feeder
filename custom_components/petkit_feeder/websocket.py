@@ -87,19 +87,18 @@ def ws_subscribe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Send a snapshot now and after every change."""
-    if _hub(hass) is None:
+    if (hub := _hub(hass)) is None:
         connection.send_error(msg["id"], "not_found", "Petkit Feeder is not set up")
         return
 
     @callback
-    def send() -> None:
-        # Looked up on each change, so the subscription outlives a reload of the entry.
-        if (hub := _hub(hass)) is not None:
-            connection.send_message(websocket_api.event_message(msg["id"], hub.snapshot()))
+    def send(hub: FeederHub) -> None:
+        # The hub comes with the signal, so the subscription outlives a reload of the entry.
+        connection.send_message(websocket_api.event_message(msg["id"], hub.snapshot()))
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_UPDATED, send)
     connection.send_result(msg["id"])
-    send()
+    send(hub)
 
 
 @_command("feed", {vol.Required("scoops"): SCOOPS})
@@ -111,7 +110,7 @@ async def ws_feed(hub: FeederHub, values: dict[str, Any]) -> dict[str, Any]:
 @_command(
     "save_meal",
     {
-        vol.Optional("id"): str,
+        vol.Optional("meal_id"): str,
         vol.Required("time"): _clock,
         vol.Required("scoops"): SCOOPS,
         vol.Required("days"): DAYS,
@@ -122,7 +121,7 @@ async def ws_feed(hub: FeederHub, values: dict[str, Any]) -> dict[str, Any]:
 async def ws_save_meal(hub: FeederHub, values: dict[str, Any]) -> dict[str, Any]:
     """Add a meal, or change one."""
     meal_id = hub.save_meal(
-        values.get("id"),
+        values.get("meal_id"),
         values["time"],
         values["scoops"],
         values["days"],
@@ -132,16 +131,16 @@ async def ws_save_meal(hub: FeederHub, values: dict[str, Any]) -> dict[str, Any]
     return {"id": meal_id}
 
 
-@_command("delete_meal", {vol.Required("id"): str})
+@_command("delete_meal", {vol.Required("meal_id"): str})
 async def ws_delete_meal(hub: FeederHub, values: dict[str, Any]) -> None:
     """Remove a meal."""
-    hub.delete_meal(values["id"])
+    hub.delete_meal(values["meal_id"])
 
 
-@_command("skip_meal", {vol.Required("id"): str, vol.Required("skip"): bool})
+@_command("skip_meal", {vol.Required("meal_id"): str, vol.Required("skip"): bool})
 async def ws_skip_meal(hub: FeederHub, values: dict[str, Any]) -> None:
     """Skip or unskip today's meal."""
-    hub.skip_meal(values["id"], values["skip"])
+    hub.skip_meal(values["meal_id"], values["skip"])
 
 
 @_command("set_schedule_enabled", {vol.Required("enabled"): bool})

@@ -85,7 +85,7 @@ def feeder_offline_message() -> str:
 def feed_failed_message(
     hass: HomeAssistant, what: str, scoops: int, grams: float, offline: bool
 ) -> str:
-    """The feed_failed alert. `what` is the meal's name, or None for an extra feed."""
+    """The feed_failed alert. `what` names the meal, or the extra feed."""
     amount = f"{format_scoops(scoops)}, {format_mass(hass, grams)}"
     if offline:
         return f"The feeder did not take {what} ({amount}). Check the feeder."

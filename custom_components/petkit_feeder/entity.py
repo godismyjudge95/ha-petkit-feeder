@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from homeassistant.core import callback
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 
@@ -21,9 +20,9 @@ class FeederEntity(Entity):
         self.hub = hub
         self._attr_unique_id = f"{hub.entry.unique_id}_{key}"
         self._attr_translation_key = key
-        self._attr_device_info = DeviceInfo(
-            connections=hub.device.connections, identifiers=hub.device.identifiers
-        )
+        # A device belongs to one config entry, so link to the ESPHome device instead of
+        # describing it: a device info with its connections would make a second device.
+        self.device_entry = hub.device
 
     async def async_added_to_hass(self) -> None:
         """Follow the hub."""
@@ -32,5 +31,5 @@ class FeederEntity(Entity):
         )
 
     @callback
-    def _handle_update(self) -> None:
+    def _handle_update(self, _hub: FeederHub) -> None:
         self.async_write_ha_state()
