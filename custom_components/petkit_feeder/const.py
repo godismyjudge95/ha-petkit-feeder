@@ -15,6 +15,9 @@ DEFAULT_REMINDER_TIMES: Final = ["09:00", "12:00", "21:00"]
 DEFAULT_DASHBOARD_PATH: Final = "/mobile-home/pet"
 DEFAULT_GRAMS_PER_SCOOP: Final = 10.0
 
+# Dispatcher signal after every change of the hub. Entities and the card listen.
+SIGNAL_UPDATED: Final = f"{DOMAIN}_updated"
+
 STORAGE_KEY: Final = f"{DOMAIN}.data"
 STORAGE_VERSION: Final = 1
 

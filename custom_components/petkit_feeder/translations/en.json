@@ -1,0 +1,76 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Petkit Fresh Element Mini",
+        "description": "Pick the feeder's ESPHome device. Petkit Feeder drives the feeder through that device's entities; the firmware stays as it is.",
+        "data": {
+          "device_id": "Feeder"
+        }
+      }
+    },
+    "error": {
+      "device_missing": "That device is gone. Pick it again.",
+      "roles_missing": "This device does not have the feeder's entities: {roles}. Pick the device that runs the petkit-mini firmware."
+    },
+    "abort": {
+      "already_configured": "This feeder is already set up.",
+      "single_instance_allowed": "A feeder is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Feeder alerts",
+        "description": "The card always shows alerts. Choose where else they go.",
+        "data": {
+          "notify_services": "Phones",
+          "persistent_notification": "Persistent notification",
+          "reminder_times": "Food low reminders",
+          "notify_every_feed": "Notify for every scheduled meal",
+          "dashboard_path": "Dashboard path"
+        },
+        "data_description": {
+          "notify_services": "Push notifications to these Home Assistant apps.",
+          "persistent_notification": "Also show each alert in Home Assistant's notifications.",
+          "reminder_times": "While the food stays low, the phones get the alert again at these times (HH:MM).",
+          "notify_every_feed": "Send a note each time a scheduled meal is fed, for example \"Fed Breakfast: 1 scoop, 0.4 oz\".",
+          "dashboard_path": "A tap on a notification opens this dashboard view."
+        }
+      }
+    },
+    "error": {
+      "invalid_time": "Use HH:MM times, for example 09:00."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_meal": { "name": "Next meal" },
+      "last_fed": { "name": "Last fed" },
+      "fed_today": { "name": "Fed today" }
+    },
+    "switch": {
+      "schedule": { "name": "Meal schedule" }
+    }
+  },
+  "exceptions": {
+    "not_found": { "message": "Petkit Feeder is not set up." },
+    "busy": { "message": "The feeder is feeding now. Try again when it is done." },
+    "offline": { "message": "The feeder is offline." },
+    "invalid": { "message": "The values are not valid." },
+    "device_missing": { "message": "The feeder's ESPHome device is gone. Remove Petkit Feeder and add it again." },
+    "roles_missing": { "message": "The feeder's ESPHome device does not have these entities yet: {roles}." }
+  },
+  "services": {
+    "feed": {
+      "name": "Feed",
+      "description": "Feeds a number of scoops now.",
+      "fields": {
+        "scoops": {
+          "name": "Scoops",
+          "description": "How many scoops to dispense (1 to 5)."
+        }
+      }
+    }
+  }
+}
