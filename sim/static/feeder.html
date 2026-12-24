@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake Petkit Fresh Element Mini</title>
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 24px; background: #111418; color: #e8e8e8; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  p { color: #9aa0a6; margin: 0 0 16px; }
+  .box { background: #1b1f24; border: 1px solid #2a3038; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  label { display: inline-flex; gap: 6px; align-items: center; color: #c4c8cc; }
+  input[type=number] { width: 72px; background: #0d1014; color: #fff; border: 1px solid #333a44; border-radius: 6px; padding: 4px 6px; }
+  button { background: #2b6de8; color: #fff; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button.plain { background: #333a44; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: #9aa0a6; }
+  .feeder { display: flex; gap: 20px; align-items: flex-end; }
+  .hopper { width: 70px; height: 140px; border: 2px solid #4a525c; border-radius: 8px 8px 4px 4px; position: relative; overflow: hidden; }
+  .hopper .food { position: absolute; bottom: 0; left: 0; right: 0; background: #b07a3c; transition: height .4s; }
+  .hopper .line { position: absolute; left: 0; right: 0; border-top: 1px dashed #e05656; }
+  .door { width: 90px; height: 16px; border-radius: 4px; background: #4a525c; transition: transform .4s; transform-origin: left center; }
+  .door.open { transform: rotate(-35deg); background: #f3c26b; }
+  .led { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #333; margin-right: 6px; }
+  .led.on { background: #e05656; box-shadow: 0 0 6px #e05656; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid #2a3038; }
+  th { color: #9aa0a6; font-weight: normal; }
+  pre { margin: 0; max-height: 260px; overflow: auto; font-size: 12px; color: #c4c8cc; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Fake Petkit Fresh Element Mini</h1>
+<p>ESPHome native API on 127.0.0.1:6053. The firmware reads the hardware every 5 s, so Food Low, Door Activity and AC follow up to 5 s late.</p>
+
+<div class="grid">
+  <div class="box">
+    <h2>Feeder</h2>
+    <div class="feeder">
+      <div>
+        <div class="hopper"><div class="food" id="food"></div><div class="line" id="lowline"></div></div>
+        <div class="muted num" id="hopper"></div>
+      </div>
+      <div>
+        <div class="door" id="door"></div>
+        <div class="muted" id="doortext" style="margin-top:8px"></div>
+        <div style="margin-top:8px"><span class="led" id="led"></span>Food low LED</div>
+        <div class="muted num" id="firmware" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="press">Press the feeder's button</button>
+      <button id="refill" class="plain">Refill</button>
+      <button id="midnight" class="plain">Midnight now</button>
+      <button id="restart" class="plain">Restart firmware</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>Hardware</h2>
+    <div class="row">
+      <label><input type="checkbox" id="online"> Online (off: connections drop and are refused)</label>
+      <label><input type="checkbox" id="ac"> AC adapter</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Battery <input type="number" id="battery_v" step="0.1"> V</label>
+      <label>Hopper <input type="number" id="hopper_g" step="10"> g</label>
+      <label>Real <input type="number" id="grams_per_scoop" step="0.5"> g per scoop</label>
+      <button id="set">Set</button>
+    </div>
+    <div class="muted" id="api" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="box">
+    <h2>Last feeds</h2>
+    <table><thead><tr><th>When</th><th>Source</th><th>Scoops</th><th>Firmware g</th><th>Real g</th></tr></thead><tbody id="feeds"></tbody></table>
+  </div>
+  <div class="box">
+    <h2>Entities as published</h2>
+    <table><tbody id="entities"></tbody></table>
+  </div>
+</div>
+
+<div class="box">
+  <h2>Firmware log</h2>
+  <pre id="logs"></pre>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (path, body = {}) =>
+  fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+$("press").onclick = () => post("/button", { hold_s: 0.3 });
+$("refill").onclick = () => post("/refill");
+$("midnight").onclick = () => post("/midnight");
+$("restart").onclick = () => post("/restart");
+$("online").onchange = (e) => post("/feeder", { online: e.target.checked });
+$("ac").onchange = (e) => post("/feeder", { ac: e.target.checked });
+$("set").onclick = () => post("/feeder", {
+  battery_v: Number($("battery_v").value),
+  hopper_g: Number($("hopper_g").value),
+  grams_per_scoop: Number($("grams_per_scoop").value),
+});
+
+const show = (value) => (value === null ? "—" : value === true ? "on" : value === false ? "off" : value);
+let filled = false;
+async function refresh() {
+  const s = await (await fetch("/state")).json();
+  const hw = s.hardware, fw = s.firmware;
+  $("online").checked = s.online;
+  $("ac").checked = hw.ac;
+  if (!filled) {
+    $("battery_v").value = hw.battery_v;
+    $("hopper_g").value = hw.hopper_g;
+    $("grams_per_scoop").value = hw.grams_per_scoop;
+    filled = true;
+  }
+  $("food").style.height = `${(100 * hw.hopper_g) / hw.hopper_capacity_g}%`;
+  $("lowline").style.bottom = `${(100 * hw.food_low_below_g) / hw.hopper_capacity_g}%`;
+  $("hopper").textContent = `${hw.hopper_g.toFixed(0)} g${hw.food_seen ? "" : " (sensor sees no food)"}`;
+  $("door").classList.toggle("open", hw.door_open);
+  $("doortext").textContent = `Door ${hw.door_open ? "open" : "closed"}${hw.door_moving ? ", moving" : ""}${fw.feeding ? " — feeding" : ""}`;
+  $("led").classList.toggle("on", hw.food_led);
+  $("firmware").innerHTML =
+    `Portion ${fw.portion} g → ${fw.scoops_for_portion} scoop(s)<br>` +
+    `Total fed today ${fw.total_fed_today} g<br>` +
+    `Button ${fw.button_enabled ? "enabled" : "disabled"}${fw.cal_active ? `, calibration step ${fw.cal_step}` : ""}<br>` +
+    `Uptime ${Math.round(s.uptime_s)} s, beeps ${hw.beeps}`;
+  $("api").textContent =
+    `API ${s.api.listening ? "listening" : "not listening"} on :${s.api.port}. ` +
+    `Clients: ${s.api.clients.join(", ") || "none"} (${s.api.sessions_opened} since start)`;
+  $("feeds").innerHTML = s.feeds.slice().reverse().slice(0, 10).map((f) =>
+    `<tr><td>${f.at.slice(11, 19)}</td><td>${f.source}</td><td>${f.scoops}</td>` +
+    `<td>${f.done ? f.portion : "…"}</td><td>${f.dispensed_g}${f.food_seen ? "" : " (no food)"}</td></tr>`).join("");
+  $("entities").innerHTML = Object.entries(s.entities).map(([id, v]) =>
+    `<tr><td>${id}</td><td class="num">${show(v)}</td></tr>`).join("");
+  const logs = $("logs");
+  const atBottom = logs.scrollTop + logs.clientHeight >= logs.scrollHeight - 4;
+  logs.textContent = s.logs.join("\n");
+  if (atBottom) logs.scrollTop = logs.scrollHeight;
+}
+refresh();
+setInterval(refresh, 500);
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# The simulator's Home Assistant: the ESPHome integration and the core integrations
+# that Home Assistant always loads, so its frontend can start. The versions are the
+# ones in their manifests for the Home Assistant version in requirements_test.txt
+# (homeassistant 2026.10.4).
+-r ../requirements_test.txt
+aioesphomeapi==46.6.0
+esphome-dashboard-api==1.4.0
+bleak-esphome==4.0.0
+aiousbwatcher==1.1.2
+serialx==1.11.0
+gazetteer-matcher==1.1.0
+hassil==3.12.1
+home-assistant-intents==2026.10.6
+ha-ffmpeg==3.2.2
+infrared-protocols==10.1.0
+mutagen==1.48.1
+PyTurboJPEG==1.8.3
+pymicro-vad==1.0.1
+pyspeex-noise==1.0.2
+rf-protocols==4.3.0
