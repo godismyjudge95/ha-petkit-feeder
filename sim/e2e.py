@@ -626,6 +626,11 @@ class Run:
             await self.wait_ui(
                 "return deepAll('.feed', card().shadowRoot).length > 0;", "the day's feeds"
             )
+            await self.ui(
+                b.eval,
+                "deepAll('.feeds', card().shadowRoot)[0]?.scrollIntoView({block: 'end'}); "
+                "return true;",
+            )
             await shot(f"{prefix}history-day.png")
 
         await self.open_card(TABLET, dark=True)
